@@ -121,7 +121,7 @@ python scripts/session2_resume_checkpointed.py
 If you use this work, please cite:
 
 ```
-Abdelhady, G. (2025). Evaluation Methodology Matters: A Systematic Reassessment 
+Abdelhady, G. (2026). Evaluation Methodology Matters: A Systematic Reassessment 
 of GAN, SMOTE, and Back-Translation Data Augmentation for Email Spam Detection 
 Across Diverse Datasets and Imbalance Levels. [Journal TBD].
 ```
@@ -129,4 +129,4 @@ Across Diverse Datasets and Imbalance Levels. [Journal TBD].
 ---
 
 ## License
-MIT License — see LICENSE file.
+
