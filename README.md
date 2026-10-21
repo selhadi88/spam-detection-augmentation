@@ -1,8 +1,8 @@
 # Evaluation Methodology Matters: Reassessing GAN, SMOTE, and Back-Translation for Email Spam Detection
 
 **Author:** Dr. Ghada Abdelhady 
-**Affiliation:** Associate Professor, Computer Systems Engineering, MSA University, Cairo, Egypt  
-**Status:** Under preparation for Q1 journal submission
+**Affiliation:** Associate Professor, General Systems Engineering, MSA University, Cairo, Egypt  
+**Status:** Under preparation for submission
 
 ---
 
