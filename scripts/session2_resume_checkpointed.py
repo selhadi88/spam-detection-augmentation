@@ -2,7 +2,8 @@
 SESSION 2 RESUME — FULLY CHECKPOINTED
 =======================================
 Runs only missing ratios: 3:1 BERT, 5:1, 10:1, 20:1
-Ratios 1:1, 2:1, 3:1 LSTM are pre-loaded from confirmed results.
+BERT ratios 1:1 and 2:1 are pre-loaded from session2_imbalance_study.py.
+LSTM ratios 1:1-3:1 come from real_gan/cell9_fill_table6.py.
 
 CHECKPOINT SYSTEM:
 - Every single run (ratio + model + condition + seed) is saved immediately
@@ -108,7 +109,7 @@ def count_done(completed, ratios_todo):
         for model in models:
             seeds = LSTM_SEEDS if model == 'LSTM' else [BERT_SEED]
             for seed in seeds:
-                for cond in ['Baseline', 'GAN-Aug', 'SMOTE-Aug']:
+                for cond in ['Baseline', 'SMOTE-Aug']:
                     total += 1
                     if is_done(completed, ratio, model, cond, seed):
                         done += 1
@@ -159,24 +160,11 @@ def compute_metrics(y_true, y_pred):
 # ── Pre-load confirmed results (so summary is complete even without re-running)─
 CONFIRMED = [
     # (ratio, model, seed, condition, acc, spam_f1, FN, FP)
-    (1,'LSTM',42,'Baseline',0.9858,None,None,None),(1,'LSTM',42,'GAN-Aug',0.9840,None,None,None),(1,'LSTM',42,'SMOTE-Aug',0.9843,None,None,None),
-    (1,'LSTM',0, 'Baseline',0.9826,None,None,None),(1,'LSTM',0, 'GAN-Aug',0.9843,None,None,None),(1,'LSTM',0, 'SMOTE-Aug',0.9846,None,None,None),
-    (1,'LSTM',1, 'Baseline',0.9866,None,None,None),(1,'LSTM',1, 'GAN-Aug',0.9864,None,None,None),(1,'LSTM',1, 'SMOTE-Aug',0.9832,None,None,None),
-    (1,'LSTM',2, 'Baseline',0.9840,None,None,None),(1,'LSTM',2, 'GAN-Aug',0.9837,None,None,None),(1,'LSTM',2, 'SMOTE-Aug',0.9847,None,None,None),
-    (1,'LSTM',3, 'Baseline',0.9835,None,None,None),(1,'LSTM',3, 'GAN-Aug',0.9844,None,None,None),(1,'LSTM',3, 'SMOTE-Aug',0.9820,None,None,None),
-    (1,'BERT',42,'Baseline',0.9938,0.9938,30,11),  (1,'BERT',42,'GAN-Aug',0.9950,0.9950,20,13),  (1,'BERT',42,'SMOTE-Aug',0.9952,0.9952,19,13),
-    (2,'LSTM',42,'Baseline',0.9770,None,None,None),(2,'LSTM',42,'GAN-Aug',0.9799,None,None,None),(2,'LSTM',42,'SMOTE-Aug',0.9803,None,None,None),
-    (2,'LSTM',0, 'Baseline',0.9821,None,None,None),(2,'LSTM',0, 'GAN-Aug',0.9805,None,None,None),(2,'LSTM',0, 'SMOTE-Aug',0.9821,None,None,None),
-    (2,'LSTM',1, 'Baseline',0.9817,None,None,None),(2,'LSTM',1, 'GAN-Aug',0.9803,None,None,None),(2,'LSTM',1, 'SMOTE-Aug',0.9788,None,None,None),
-    (2,'LSTM',2, 'Baseline',0.9829,None,None,None),(2,'LSTM',2, 'GAN-Aug',0.9813,None,None,None),(2,'LSTM',2, 'SMOTE-Aug',0.9817,None,None,None),
-    (2,'LSTM',3, 'Baseline',0.9776,None,None,None),(2,'LSTM',3, 'GAN-Aug',0.9803,None,None,None),(2,'LSTM',3, 'SMOTE-Aug',0.9803,None,None,None),
-    (2,'BERT',42,'Baseline',0.9954,0.9931,6,17),   (2,'BERT',42,'GAN-Aug',0.9946,0.9919,12,15),  (2,'BERT',42,'SMOTE-Aug',0.9956,0.9934,11,11),
-    (3,'LSTM',42,'Baseline',0.9778,None,None,None),(3,'LSTM',42,'GAN-Aug',0.9757,None,None,None),(3,'LSTM',42,'SMOTE-Aug',0.9780,None,None,None),
-    (3,'LSTM',0, 'Baseline',0.9785,None,None,None),(3,'LSTM',0, 'GAN-Aug',0.9769,None,None,None),(3,'LSTM',0, 'SMOTE-Aug',0.9767,None,None,None),
-    (3,'LSTM',1, 'Baseline',0.9764,None,None,None),(3,'LSTM',1, 'GAN-Aug',0.9794,None,None,None),(3,'LSTM',1, 'SMOTE-Aug',0.9789,None,None,None),
-    (3,'LSTM',2, 'Baseline',0.9782,None,None,None),(3,'LSTM',2, 'GAN-Aug',0.9780,None,None,None),(3,'LSTM',2, 'SMOTE-Aug',0.9746,None,None,None),
-    (3,'LSTM',3, 'Baseline',0.9782,None,None,None),(3,'LSTM',3, 'GAN-Aug',0.9769,None,None,None),(3,'LSTM',3, 'SMOTE-Aug',0.9757,None,None,None),
+    (1,'BERT',42,'Baseline',0.9938,0.9938,30,11),  (1,'BERT',42,'SMOTE-Aug',0.9952,0.9952,19,13),
+    (2,'BERT',42,'Baseline',0.9954,0.9931,6,17),  (2,'BERT',42,'SMOTE-Aug',0.9956,0.9934,11,11),
 ]
+# LSTM ratios 1:1-3:1 (Baseline and SMOTE-Aug, with Spam F1) were re-run with
+# real_gan/cell9_fill_table6.py; see results/session2_baseline_smote.csv.
 
 # Write confirmed rows if not already in CSV
 print("\nLoading checkpoint state...")
@@ -197,20 +185,17 @@ print(f"Progress: {done_count}/{total_count} new runs already complete")
 print(f"Results file: {RESULTS_CSV}")
 
 # ── Augmentation functions ─────────────────────────────────────────────────────
-def generate_gan_spam(train_df, n=1000, seed=42):
+def replay_original_rng(train_df, n=1000, seed=42):
+    """Repeat the random-number draws that the original runs made at this point
+    (they also built a GAN-Aug training set here). Keeping these draws makes the
+    SMOTE-Aug texts, and therefore the reported Baseline and SMOTE-Aug results,
+    reproducible. GAN-Aug results are produced by real_gan/real_gan_rerun.py."""
     set_seed(seed)
     spam_texts = train_df[train_df['target']==1]['text'].tolist()
-    if not spam_texts: return pd.DataFrame({'text':[],'target':[]})
-    vec = TfidfVectorizer(max_features=1000)
-    vec.fit(spam_texts); words = vec.get_feature_names_out()
-    fake_vecs = np.random.randn(n, len(words)); texts = []
-    for fv in fake_vecs:
-        top = np.argsort(fv)[-15:]
-        sel = [words[i] for i in top]
-        if random.random()>0.5: sel = ['URGENT:']+sel
-        if random.random()>0.7: sel += ['click','here','now']
-        texts.append(' '.join(sel))
-    return pd.DataFrame({'text':texts,'target':1})
+    if len(spam_texts) == 0: return
+    n_words = len(TfidfVectorizer(max_features=1000).fit(spam_texts).get_feature_names_out())
+    np.random.randn(n, n_words)
+    for _ in range(2 * n): random.random()
 
 def generate_smote_spam(train_df, n=1000, seed=42):
     spam_count = (train_df['target']==1).sum()
@@ -367,9 +352,8 @@ for ratio, models_to_run in RATIOS_TODO.items():
 
     # Pre-build augmented sets (seed=42 for consistency)
     set_seed(42)
-    gan_syn_42   = generate_gan_spam(train_df, n=1000, seed=42)
+    replay_original_rng(train_df, n=1000, seed=42)
     smote_syn_42 = generate_smote_spam(train_df, n=1000, seed=42)
-    gan_train_42   = pd.concat([train_df, gan_syn_42],   ignore_index=True)
     smote_train_42 = pd.concat([train_df, smote_syn_42], ignore_index=True)
 
     # ── LSTM ──────────────────────────────────────────────────────────────────
@@ -379,12 +363,11 @@ for ratio, models_to_run in RATIOS_TODO.items():
         for seed in LSTM_SEEDS:
             set_seed(seed)
             # Per-seed augmented sets
-            gan_syn   = generate_gan_spam(train_df, n=1000, seed=seed)
+            replay_original_rng(train_df, n=1000, seed=seed)
             smote_syn = generate_smote_spam(train_df, n=1000, seed=seed)
-            gan_tr    = pd.concat([train_df, gan_syn],   ignore_index=True)
             smote_tr  = pd.concat([train_df, smote_syn], ignore_index=True)
 
-            for cond, tr_data in [('Baseline',train_df),('GAN-Aug',gan_tr),('SMOTE-Aug',smote_tr)]:
+            for cond, tr_data in [('Baseline',train_df),('SMOTE-Aug',smote_tr)]:
                 # ── CHECKPOINT CHECK ──────────────────────────────────────────
                 completed = load_completed()
                 if is_done(completed, ratio, 'LSTM', cond, seed):
@@ -418,7 +401,7 @@ for ratio, models_to_run in RATIOS_TODO.items():
     # ── BERT ──────────────────────────────────────────────────────────────────
     if 'BERT' in models_to_run:
         print(f"\n  BERT (seed={BERT_SEED}):")
-        for cond, tr_data in [('Baseline',train_df),('GAN-Aug',gan_train_42),('SMOTE-Aug',smote_train_42)]:
+        for cond, tr_data in [('Baseline',train_df),('SMOTE-Aug',smote_train_42)]:
             # ── CHECKPOINT CHECK ──────────────────────────────────────────────
             completed = load_completed()
             if is_done(completed, ratio, 'BERT', cond, BERT_SEED):
@@ -466,7 +449,7 @@ for ratio in [1, 2, 3, 5, 10, 20]:
         if model_data.empty: continue
         base_accs = model_data[model_data['condition']=='Baseline']['accuracy'].values
         if len(base_accs)==0: continue
-        for cond in ['Baseline', 'GAN-Aug', 'SMOTE-Aug']:
+        for cond in ['Baseline', 'SMOTE-Aug']:
             cond_data = model_data[model_data['condition']==cond]
             if cond_data.empty: continue
             accs = cond_data['accuracy'].values
@@ -489,31 +472,29 @@ summary_df = pd.DataFrame(summary_rows)
 summary_df.to_csv(SUMMARY_CSV, index=False)
 
 # Print crossover analysis
-print("\n  LSTM — Augmentation delta by ratio:")
-print(f"  {'Ratio':>8} {'Spam%':>6} {'GAN Δ':>10} {'SMOTE Δ':>10} {'Signal'}")
+print("\n  LSTM — SMOTE-Aug accuracy delta by ratio:")
+print(f"  {'Ratio':>8} {'Spam%':>6} {'SMOTE Δ':>10} {'Signal'}")
 print("  " + "-"*50)
 for ratio in [1,2,3,5,10,20]:
     lstm = summary_df[(summary_df['model']=='LSTM')&(summary_df['ham_spam_ratio']==ratio)]
-    gan  = lstm[lstm['condition']=='GAN-Aug']['delta_accuracy'].values
     smote= lstm[lstm['condition']=='SMOTE-Aug']['delta_accuracy'].values
-    if len(gan)==0: continue
+    if len(smote)==0: continue
     spam_pct = round(100/(ratio+1),1)
-    g,s = gan[0], smote[0]
-    signal = "▲ AUG POSITIVE" if (g>0.001 or s>0.001) else ("▼ AUG NEGATIVE" if (g<-0.001 or s<-0.001) else "≈ NEUTRAL")
-    print(f"  {ratio:>5}:1  {spam_pct:>5.1f}%  {g:>+10.4f}  {s:>+10.4f}  {signal}")
+    s = smote[0]
+    signal = "▲ AUG POSITIVE" if s>0.001 else ("▼ AUG NEGATIVE" if s<-0.001 else "≈ NEUTRAL")
+    print(f"  {ratio:>5}:1  {spam_pct:>5.1f}%  {s:>+10.4f}  {signal}")
 
-print("\n  BERT — Augmentation delta by ratio:")
-print(f"  {'Ratio':>8} {'Spam%':>6} {'GAN Δ':>10} {'SMOTE Δ':>10} {'Signal'}")
+print("\n  BERT — SMOTE-Aug accuracy delta by ratio:")
+print(f"  {'Ratio':>8} {'Spam%':>6} {'SMOTE Δ':>10} {'Signal'}")
 print("  " + "-"*50)
 for ratio in [1,2,3,5,10,20]:
     bert = summary_df[(summary_df['model']=='BERT')&(summary_df['ham_spam_ratio']==ratio)]
-    gan  = bert[bert['condition']=='GAN-Aug']['delta_accuracy'].values
     smote= bert[bert['condition']=='SMOTE-Aug']['delta_accuracy'].values
-    if len(gan)==0: continue
+    if len(smote)==0: continue
     spam_pct = round(100/(ratio+1),1)
-    g,s = gan[0], smote[0]
-    signal = "▲ AUG POSITIVE" if (g>0.001 or s>0.001) else ("▼ AUG NEGATIVE" if (g<-0.001 or s<-0.001) else "≈ NEUTRAL")
-    print(f"  {ratio:>5}:1  {spam_pct:>5.1f}%  {g:>+10.4f}  {s:>+10.4f}  {signal}")
+    s = smote[0]
+    signal = "▲ AUG POSITIVE" if s>0.001 else ("▼ AUG NEGATIVE" if s<-0.001 else "≈ NEUTRAL")
+    print(f"  {ratio:>5}:1  {spam_pct:>5.1f}%  {s:>+10.4f}  {signal}")
 
 total_elapsed = (time.time()-session_start)/3600
 print(f"\n\nRuns this session: {runs_this_session}")
@@ -524,7 +505,7 @@ print(f"  {SUMMARY_CSV}")
 print(f"  {PROGRESS_LOG}")
 
 print("\n" + "="*65)
-print("MASTER SUMMARY — COPY AND SEND TO CLAUDE")
+print("MASTER SUMMARY")
 print("="*65)
 print(summary_df.to_string(index=False))
 print("\nSESSION 2 COMPLETE.")

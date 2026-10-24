@@ -12,7 +12,7 @@ Uses Enron dataset (33,665 emails) subsampled to create 6 imbalance ratios:
   10:1 (9% spam)
   20:1 (5% spam)
 
-For each ratio: Baseline vs GAN-Aug vs SMOTE-Aug
+For each ratio: Baseline vs SMOTE-Aug (GAN-Aug runs: see real_gan/)
   LSTM: 5 seeds each
   BERT: 1 seed each (time constraint)
 
@@ -93,22 +93,17 @@ def compute_ci(values, confidence=0.95):
     return round(mean,6), round(margin,6)
 
 # ── Augmentation ──────────────────────────────────────────────────────────────
-def generate_gan_spam(train_df, n=1000, seed=42):
+def replay_original_rng(train_df, n=1000, seed=42):
+    """Repeat the random-number draws that the original runs made at this point
+    (they also built a GAN-Aug training set here). Keeping these draws makes the
+    SMOTE-Aug texts, and therefore the reported Baseline and SMOTE-Aug results,
+    reproducible. GAN-Aug results are produced by real_gan/real_gan_rerun.py."""
     set_seed(seed)
     spam_texts = train_df[train_df['target']==1]['text'].tolist()
-    if len(spam_texts) == 0: return pd.DataFrame({'text':[],'target':[]})
-    vec = TfidfVectorizer(max_features=1000)
-    vec.fit(spam_texts)
-    words = vec.get_feature_names_out()
-    fake_vecs = np.random.randn(n, len(words))
-    texts = []
-    for fv in fake_vecs:
-        top_idx = np.argsort(fv)[-15:]
-        selected = [words[i] for i in top_idx]
-        if random.random()>0.5: selected = ['URGENT:']+selected
-        if random.random()>0.7: selected += ['click','here','now']
-        texts.append(' '.join(selected))
-    return pd.DataFrame({'text':texts,'target':1})
+    if len(spam_texts) == 0: return
+    n_words = len(TfidfVectorizer(max_features=1000).fit(spam_texts).get_feature_names_out())
+    np.random.randn(n, n_words)
+    for _ in range(2 * n): random.random()
 
 def generate_smote_spam(train_df, n=1000, seed=42):
     spam_count = (train_df['target']==1).sum()
@@ -273,12 +268,11 @@ for ratio in IMBALANCE_RATIOS:
     print(f"\n  LSTM (5 seeds):")
     for seed in LSTM_SEEDS:
         set_seed(seed)
-        gan_syn   = generate_gan_spam(train_df,   n=1000, seed=seed)
+        replay_original_rng(train_df, n=1000, seed=seed)
         smote_syn = generate_smote_spam(train_df, n=1000, seed=seed)
-        gan_train   = pd.concat([train_df, gan_syn],   ignore_index=True)
         smote_train = pd.concat([train_df, smote_syn], ignore_index=True)
 
-        for cond, tr_data in [('Baseline',train_df),('GAN-Aug',gan_train),('SMOTE-Aug',smote_train)]:
+        for cond, tr_data in [('Baseline',train_df),('SMOTE-Aug',smote_train)]:
             m = train_eval_lstm(tr_data, test_df, w2i, seed)
             row = {
                 'ham_spam_ratio': ratio, 'spam_pct': spam_pct,
@@ -293,19 +287,17 @@ for ratio in IMBALANCE_RATIOS:
 
         # Print seed summary
         base_m  = train_eval_lstm(train_df,    test_df, w2i, seed)
-        gan_m   = train_eval_lstm(gan_train,   test_df, w2i, seed)
         smote_m = train_eval_lstm(smote_train, test_df, w2i, seed)
-        print(f"    Seed {seed}: Base={base_m['accuracy']:.4f} GAN={gan_m['accuracy']:.4f}({gan_m['accuracy']-base_m['accuracy']:+.4f}) SMOTE={smote_m['accuracy']:.4f}({smote_m['accuracy']-base_m['accuracy']:+.4f})")
+        print(f"    Seed {seed}: Base={base_m['accuracy']:.4f} SMOTE={smote_m['accuracy']:.4f}({smote_m['accuracy']-base_m['accuracy']:+.4f})")
 
     # ── BERT: 1 seed ──────────────────────────────────────────────────────────
     print(f"\n  BERT (seed=42):")
     set_seed(BERT_SEED)
-    gan_syn   = generate_gan_spam(train_df,   n=1000, seed=BERT_SEED)
+    replay_original_rng(train_df, n=1000, seed=BERT_SEED)
     smote_syn = generate_smote_spam(train_df, n=1000, seed=BERT_SEED)
-    gan_train   = pd.concat([train_df, gan_syn],   ignore_index=True)
     smote_train = pd.concat([train_df, smote_syn], ignore_index=True)
 
-    for cond, tr_data in [('Baseline',train_df),('GAN-Aug',gan_train),('SMOTE-Aug',smote_train)]:
+    for cond, tr_data in [('Baseline',train_df),('SMOTE-Aug',smote_train)]:
         print(f"    Training BERT {cond}...")
         m = train_eval_bert(tr_data, test_df, BERT_SEED)
         row = {
@@ -338,7 +330,7 @@ for ratio in IMBALANCE_RATIOS:
         base_accs = model_data[model_data['condition']=='Baseline']['accuracy'].values
         base_f1s  = model_data[model_data['condition']=='Baseline']['spam_f1'].values
 
-        for cond in ['Baseline','GAN-Aug','SMOTE-Aug']:
+        for cond in ['Baseline','SMOTE-Aug']:
             cond_data = model_data[model_data['condition']==cond]
             if cond_data.empty: continue
             accs = cond_data['accuracy'].values
@@ -371,7 +363,7 @@ print("KEY FINDING: AUGMENTATION EFFECTIVENESS BY IMBALANCE RATIO")
 print("="*70)
 for model_type in ['LSTM','BERT']:
     print(f"\n  {model_type}:")
-    for cond in ['GAN-Aug','SMOTE-Aug']:
+    for cond in ['SMOTE-Aug']:
         print(f"    {cond}:")
         for ratio in IMBALANCE_RATIOS:
             d = summary_df[(summary_df['model']==model_type) &
@@ -385,7 +377,6 @@ for model_type in ['LSTM','BERT']:
 
 print("\n" + "="*70)
 print("MASTER SUMMARY — SESSION 2")
-print("Copy this entire block and send to Claude")
 print("="*70)
 print(summary_df.to_string(index=False))
 print(f"\nRaw results: {IMBALANCE_CSV}")

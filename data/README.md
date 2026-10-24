@@ -19,5 +19,7 @@ https://github.com/justmarkham/pycon-2016-tutorial
 File: data/sms.tsv
 ```
 
-All datasets are downloaded automatically by the experiment scripts.
+Ling-Spam and SMS Spam are downloaded automatically by the experiment code.
+Enron must be downloaded manually and placed where the scripts expect it
+(for `real_gan/`, anywhere inside the Drive folder set in `PROJECT_DIR`).
 Do NOT commit dataset CSV files to this repository.
