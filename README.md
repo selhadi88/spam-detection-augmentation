@@ -43,6 +43,7 @@ See `data/README.md` for download links. Dataset files are not stored in this re
 │       ├── ALL_RUNS.csv                   # One row per run: confusion matrix, sizes, seed, GPU, runtime
 │       ├── ALL_RUNS_prob_metrics.csv      # PR-AUC, ROC-AUC, and duplicate-filtered results from the probabilities
 │       ├── runs_with_metrics.csv          # All metrics per run (pp)
+│       ├── probabilities.zip              # Per-message spam probabilities of all 1,300 runs (see below)
 │       ├── T1_session1_paired.csv         # Session 1 paired comparisons (all metrics)
 │       ├── T2_session2_paired.csv         # Session 2 paired comparisons
 │       ├── T3_sweep.csv                   # Augmentation-intensity experiment
@@ -78,6 +79,8 @@ See `data/README.md` for download links. Dataset files are not stored in this re
 | `10_S2_A100_part1` | Session 2 LSTM Baseline/SMOTE-Aug 5:1-20:1; BERT seed 42 and seeds 0-3 at 5:1-20:1 | A100 |
 | `11_S2_A100_part2` | Session 2 BERT seeds 0-3 at 1:1-3:1 | A100 |
 | `12_collect_results_CPU` | Builds `ALL_RUNS.csv` and `ALL_RUNS_prob_metrics.csv` | CPU |
+
+**Per-message probabilities.** `revision/results/probabilities.zip` contains one CSV file per run, named `<session>__<dataset>__r<ratio>__<model>__<condition>__seed<seed>.csv` (ratio 0 in Session 1), with the columns `test_index` (row of the test message in the fixed split), `y_true`, and `p_spam`. Applying the threshold 0.5 to `p_spam` reproduces the confusion matrix of every run in `ALL_RUNS.csv`, and PR-AUC is computed from these files.
 
 Condition names in the result files: `Baseline`, `ROS` (random oversampling), `SMOTE-Aug`, `GAN-Aug`, `BackTrans`, `SMOTE-noTrig` / `GAN-noTrig` (without the inserted phrases), and `SMOTE-n250`, `-n500`, `-n2000` / `GAN-n250`, `-n500`, `-n2000` (number of synthetic samples).
 
