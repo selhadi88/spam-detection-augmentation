@@ -1,6 +1,6 @@
 """
-Rebuild the paper's Tables 4-6 (printed) and Figures 3-6 (saved to figures/)
-from the raw run files in results/.
+Rebuild Tables 4-6 (printed) and Figures 3-6 of the ORIGINAL submission (saved to figures/original_submission/)
+from the raw run files in results/. The revised paper uses revision/analysis/ instead.
 
     python scripts/make_tables_and_figures.py
 """
@@ -9,7 +9,7 @@ matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from scipy import stats
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'results') + '/'
-O = os.path.join(ROOT, 'figures') + '/'
+O = os.path.join(ROOT, 'figures', 'original_submission') + '/'
 C={'Baseline':'#2b6cb0','GAN-Aug':'#d97706','SMOTE-Aug':'#059669','BackTrans':'#7c3aed'}
 plt.rcParams.update({'font.size':11})
 def ci(x):  # 95% CI half-width, t-distribution

@@ -102,6 +102,7 @@ def replay_original_rng(train_df, n=1000, seed=42):
     for _ in range(2 * n): random.random()
 
 def generate_smote_spam(train_df, n=1000, seed=42):
+    set_seed(seed)   # seeds the random phrase insertion below, as in the runs reported in the paper
     vec = TfidfVectorizer(max_features=1000)
     X = vec.fit_transform(train_df['text']).toarray()
     y = train_df['target'].values
