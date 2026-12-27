@@ -58,7 +58,8 @@ See `data/README.md` for download links. Dataset files are not stored in this re
 ├── figures/                               # Figures 1-7 of the revised paper (+ editable Figure 1)
 │   └── original_submission/               # Figures of the original submission
 ├── data/README.md
-└── requirements.txt
+├── requirements.txt
+└── LICENSE
 ```
 
 ### Which notebook produced which runs
@@ -133,6 +134,14 @@ python revision/analysis/synthetic_quality.py   # needs the datasets in data/
 ```
 
 The code of the original submission (`scripts/`, `real_gan/`, `results/`) is kept for reference; `scripts/make_tables_and_figures.py` rebuilds the figures of the original submission in `figures/original_submission/`.
+
+---
+
+## License
+
+- **Code** (all `.py` and `.ipynb` files): MIT License, see [`LICENSE`](LICENSE).
+- **Results and figures** (`results/`, `revision/results/`, `figures/`): [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You may share and adapt them for any purpose, provided that you cite the paper below.
+- **Datasets**: not included in this repository. Ling-Spam, Enron Spam, and the SMS Spam Collection are subject to the terms of their original sources (see `data/README.md`).
 
 ---
 
